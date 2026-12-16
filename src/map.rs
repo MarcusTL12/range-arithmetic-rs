@@ -12,6 +12,11 @@ impl RangeMap {
         }
     }
 
+    pub fn clear(&mut self) {
+        self.ranges.clear();
+        self.ranges.push(([i64::MIN, i64::MAX], 0));
+    }
+
     fn find_point(&self, x: i64) -> usize {
         use std::cmp::Ordering::*;
         self.ranges
