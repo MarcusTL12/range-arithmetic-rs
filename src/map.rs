@@ -154,6 +154,15 @@ impl RangeMap {
             }
         }
     }
+
+    pub fn simplify(&mut self) {
+        for i in (1..self.ranges.len()).rev() {
+            if self.ranges[i - 1].1 == self.ranges[i].1 {
+                self.ranges[i - 1].0[1] = self.ranges[i].0[1];
+                self.ranges.pop();
+            }
+        }
+    }
 }
 
 impl Index<i64> for RangeMap {
