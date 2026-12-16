@@ -94,9 +94,20 @@ impl RangeMap {
             self.ranges[i] = ([a, b], rv + v);
             if b < r2 {
                 self.ranges.insert(i + 1, ([b + 1, r2], rv));
+            } else if let Some(([_, rend], rv)) = self.ranges.get(j + 1)
+                && *rv == self.ranges[j].1
+            {
+                self.ranges[j].0[1] = *rend;
+                self.ranges.remove(j + 1);
             }
             if a > r1 {
                 self.ranges.insert(i, ([r1, a - 1], rv));
+            } else if let Some(([_, _], rv)) =
+                i.checked_sub(1).map(|k| self.ranges[k])
+                && rv == self.ranges[i].1
+            {
+                self.ranges[i - 1].0[1] = self.ranges[i].0[1];
+                self.ranges.remove(i);
             }
         } else {
             debug_assert!(i < j);
@@ -117,6 +128,11 @@ impl RangeMap {
                 } else {
                     self.ranges.insert(j + 1, ([b + 1, r2], r2v));
                 }
+            } else if let Some(([_, rend], rv)) = self.ranges.get(j + 1)
+                && *rv == self.ranges[j].1
+            {
+                self.ranges[j].0[1] = *rend;
+                self.ranges.remove(j + 1);
             }
             if a > r1 {
                 if r1v == self.ranges[i].1 {
@@ -124,6 +140,12 @@ impl RangeMap {
                 } else {
                     self.ranges.insert(i, ([r1, a - 1], r1v));
                 }
+            } else if let Some(([_, _], rv)) =
+                i.checked_sub(1).map(|k| self.ranges[k])
+                && rv == self.ranges[i].1
+            {
+                self.ranges[i - 1].0[1] = self.ranges[i].0[1];
+                self.ranges.remove(i);
             }
         }
     }
@@ -209,11 +231,16 @@ mod tests {
         let mut m = RangeMap::new();
 
         m.set_range([-3, 5], 7);
-        println!("{m:?}");
         m.set_range([6, 10], 7);
-        println!("{m:?}");
         m.set_range([-10, -2], 7);
-        println!("{m:?}");
+        assert_eq!(
+            m.ranges,
+            vec![
+                ([-9223372036854775808, -11], 0),
+                ([-10, 10], 7),
+                ([11, 9223372036854775807], 0)
+            ]
+        );
     }
 
     #[test]
@@ -226,7 +253,9 @@ mod tests {
         println!("{m:?}");
         m.add_range([-10, 20], 7);
         println!("{m:?}");
-        m.add_range([-10, 3], -7);
+        m.add_range([-10, -2], 3);
+        println!("{m:?}");
+        m.add_range([-3, 5], -2);
         println!("{m:?}");
     }
 }
