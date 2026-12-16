@@ -28,15 +28,29 @@ impl RangeMap {
     }
 
     pub fn set_range(&mut self, [mut a, mut b]: [i64; 2], v: i64) {
-        let i = self.find_point(a);
-        let j = self.find_point(b);
+        let mut i = self.find_point(a);
+        let mut j = self.find_point(b);
 
         if self.ranges[i].1 == v {
+            a = self.ranges[i].0[0];
+        }
+        if let Some(k) = i.checked_sub(1)
+            && self.ranges[k].1 == v
+            && a == self.ranges[i].0[0]
+        {
+            i = k;
             a = self.ranges[i].0[0];
         }
 
         if self.ranges[j].1 == v {
             b = self.ranges[j].0[1];
+        }
+        if let Some(([_, rend], rv)) = self.ranges.get(j + 1)
+            && *rv == v
+            && b == self.ranges[j].0[1]
+        {
+            j += 1;
+            b = *rend;
         }
 
         if i == j {
@@ -198,6 +212,8 @@ mod tests {
         println!("{m:?}");
         m.set_range([6, 10], 7);
         println!("{m:?}");
+        m.set_range([-10, -2], 7);
+        println!("{m:?}");
     }
 
     #[test]
@@ -210,7 +226,7 @@ mod tests {
         println!("{m:?}");
         m.add_range([-10, 20], 7);
         println!("{m:?}");
-        m.add_range([-10, 20], 7);
+        m.add_range([-10, 3], -7);
         println!("{m:?}");
     }
 }
