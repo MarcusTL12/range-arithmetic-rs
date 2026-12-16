@@ -69,6 +69,50 @@ impl RangeMap {
             }
         }
     }
+
+    pub fn add_range(&mut self, [a, b]: [i64; 2], v: i64) {
+        let i = self.find_point(a);
+        let j = self.find_point(b);
+
+        if i == j {
+            let ([r1, r2], rv) = self.ranges[i];
+
+            self.ranges[i] = ([a, b], rv + v);
+            if b < r2 {
+                self.ranges.insert(i + 1, ([b + 1, r2], rv));
+            }
+            if a > r1 {
+                self.ranges.insert(i, ([r1, a - 1], rv));
+            }
+        } else {
+            debug_assert!(i < j);
+
+            let ([r1, _], r1v) = self.ranges[i];
+            let ([_, r2], r2v) = self.ranges[j];
+
+            self.ranges[i].0[0] = a;
+            self.ranges[j].0[1] = b;
+
+            for (_, rv) in &mut self.ranges[i..=j] {
+                *rv += v;
+            }
+
+            if b < r2 {
+                if r2v == self.ranges[j].1 {
+                    self.ranges[j].0[1] = r2;
+                } else {
+                    self.ranges.insert(j + 1, ([b + 1, r2], r2v));
+                }
+            }
+            if a > r1 {
+                if r1v == self.ranges[i].1 {
+                    self.ranges[i].0[0] = r1;
+                } else {
+                    self.ranges.insert(i, ([r1, a - 1], r1v));
+                }
+            }
+        }
+    }
 }
 
 impl Index<i64> for RangeMap {
@@ -88,16 +132,85 @@ mod tests {
         let mut m = RangeMap::new();
 
         m.set_range([-3, 5], 7);
-        println!("{m:?}");
+        assert_eq!(
+            m.ranges,
+            vec![
+                ([-9223372036854775808, -4], 0),
+                ([-3, 5], 7),
+                ([6, 9223372036854775807], 0)
+            ]
+        );
         m.set_range([10, 20], 3);
-        println!("{m:?}");
+        assert_eq!(
+            m.ranges,
+            vec![
+                ([-9223372036854775808, -4], 0),
+                ([-3, 5], 7),
+                ([6, 9], 0),
+                ([10, 20], 3),
+                ([21, 9223372036854775807], 0)
+            ]
+        );
         m.set_range([3, 12], 5);
-        println!("{m:?}");
+        assert_eq!(
+            m.ranges,
+            vec![
+                ([-9223372036854775808, -4], 0),
+                ([-3, 2], 7),
+                ([3, 12], 5),
+                ([13, 20], 3),
+                ([21, 9223372036854775807], 0)
+            ]
+        );
         m.set_range([-1, 10], 7);
-        println!("{m:?}");
+        assert_eq!(
+            m.ranges,
+            vec![
+                ([-9223372036854775808, -4], 0),
+                ([-3, 10], 7),
+                ([11, 12], 5),
+                ([13, 20], 3),
+                ([21, 9223372036854775807], 0)
+            ]
+        );
         m.set_range([-1, 15], 3);
-        println!("{m:?}");
+        assert_eq!(
+            m.ranges,
+            vec![
+                ([-9223372036854775808, -4], 0),
+                ([-3, -2], 7),
+                ([-1, 20], 3),
+                ([21, 9223372036854775807], 0)
+            ]
+        );
         m.set_range([-5, 25], 0);
+        assert_eq!(
+            m.ranges,
+            vec![([-9223372036854775808, 9223372036854775807], 0)]
+        );
+    }
+
+    #[test]
+    fn test_merge() {
+        let mut m = RangeMap::new();
+
+        m.set_range([-3, 5], 7);
+        println!("{m:?}");
+        m.set_range([6, 10], 7);
+        println!("{m:?}");
+    }
+
+    #[test]
+    fn test2() {
+        let mut m = RangeMap::new();
+
+        m.add_range([-3, 5], 2);
+        println!("{m:?}");
+        m.add_range([-1, 10], 3);
+        println!("{m:?}");
+        m.add_range([-10, 20], 7);
+        println!("{m:?}");
+        m.add_range([-10, 20], 7);
         println!("{m:?}");
     }
 }
