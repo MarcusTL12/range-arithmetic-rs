@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "range-arithmetic-rs"
+name = "range-arithmetic"
 version = "0.1.0"
