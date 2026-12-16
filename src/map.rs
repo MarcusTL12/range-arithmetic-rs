@@ -159,7 +159,7 @@ impl RangeMap {
         for i in (1..self.ranges.len()).rev() {
             if self.ranges[i - 1].1 == self.ranges[i].1 {
                 self.ranges[i - 1].0[1] = self.ranges[i].0[1];
-                self.ranges.pop();
+                self.ranges.remove(i);
             }
         }
     }
